@@ -43,11 +43,70 @@ body[data-v="1"] .s1.g2,body[data-v="1"] .s1.g3,body[data-v="2"] .s2.g2,body[dat
 .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;display:none;z-index:9;white-space:nowrap}
 #wa_output{height:320px}
 </style>
+<style>
+/* ===== Tampilan ===== */
+:root{--p:#1d3a8f;--bg:#eef2f8;--line:#dbe2ee}
+body{padding:0 12px 12px}
+.hero{background:linear-gradient(135deg,#14245c,#2563eb);color:#fff;margin:0 -12px;padding:16px 16px 18px;border-radius:0 0 22px 22px}
+.hero>div{max-width:640px;margin:0 auto}
+.hero h1{color:#fff;text-align:left;margin:0;font-size:17px}
+.hero .sub{font-size:12px;opacity:.8;margin-top:2px}
+.hero .big{font-size:32px;font-weight:800;margin-top:12px;letter-spacing:-.5px}
+.hero .big small{font-size:14px;font-weight:600;opacity:.8}
+.meter{height:8px;background:rgba(255,255,255,.22);border-radius:9px;overflow:hidden;margin:8px 0 5px}
+.meter i{display:block;height:100%;background:#4ade80;border-radius:9px;transition:width .3s}
+.meter i.mid{background:#fbbf24}.meter i.full{background:#f87171}
+.hero .meta{display:flex;justify-content:space-between;font-size:12px;opacity:.9}
+.tools{display:flex;justify-content:flex-end;gap:6px;margin:10px 0 2px}
+.tools button{padding:7px 12px;font-size:12px;background:#fff;border:1px solid var(--line);color:var(--p);border-radius:20px}
+.tabs{margin-bottom:6px}.tabs button{background:#fff;border:1px solid var(--line);border-radius:20px}
+.tabs button.on{border-color:var(--p);box-shadow:0 3px 10px rgba(29,58,143,.3)}
+.card{padding:0;border-radius:16px;margin-bottom:8px;box-shadow:0 2px 8px rgba(20,36,92,.06);overflow:hidden;scroll-margin-top:60px}
+.head{display:flex;align-items:center;gap:10px;width:100%;background:#fff;text-align:left;padding:12px;border-radius:0;color:var(--tx)}
+.ico{width:34px;height:34px;flex:none;border-radius:11px;background:#e8efff;display:grid;place-items:center;font-size:17px}
+.ttl{flex:1;min-width:0}.ttl b{display:block;font-size:14px}
+.ttl span{display:block;font-size:12px;font-weight:500;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{font-size:11px;border-radius:20px;padding:3px 8px;white-space:nowrap}
+.badge:empty{display:none}.badge.ok{background:#dcfce7;color:#14532d}.badge.err{background:#fee2e2;color:#991b1b}
+.chev{color:var(--mut);transition:transform .2s}
+.open>.head .chev{transform:rotate(180deg)}
+.open{border-color:#a9bdf0}
+.body{display:none;padding:2px 12px 14px}.open>.body{display:block}
+.body>div+.g2{margin-top:8px}
+input,select,textarea{border-radius:10px;border-color:var(--line);background:#f8fafc}
+.bar{border-radius:18px 18px 0 0;box-shadow:0 -4px 16px rgba(20,36,92,.12)}
+.bar button{border-radius:12px;padding:13px}
+.wrap{padding-bottom:140px}
+#check{margin:0 0 8px}
+.brief{background:#fff;border:2px solid var(--p);border-radius:16px;padding:14px;margin-top:10px}
+.brief[hidden]{display:none}
+.brief summary{font-size:15px;margin:0;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.brief summary::-webkit-details-marker{display:none}
+.brief summary::after{content:"▼";font-size:12px;color:var(--mut);transition:transform .2s}
+.brief[open] summary::after{transform:rotate(180deg)}
+.brief h4{margin:12px 0 2px;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
+.bl{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:15px}
+.bl b{font-size:17px;white-space:nowrap}
+.credit{text-align:center;font-size:12px;font-weight:600;color:var(--mut);padding:14px 0 4px}
+</style>
 </head>
 <body>
 <div id="toast" class="toast"></div>
 <div class="wrap">
-<h1>Laporan Shift NKI WH-5</h1>
+<header class="hero"><div>
+  <h1>Laporan Shift NKI WH-5</h1><div class="sub" id="h_sub"></div>
+  <div class="big"><span id="h_stock">0</span> <small>pcs stok tire</small></div>
+  <div class="meter"><i id="h_meter"></i></div>
+  <div class="meta"><span id="h_pallet"></span><span id="h_cap"></span></div>
+</div></header>
+<details class="brief" id="brief" hidden>
+<summary><span>Rangkuman<br><small id="bf_title" style="font-weight:500;color:var(--mut)"></small></span></summary>
+<h4>1. Tire In</h4><div class="bl"><span>Total Tire In</span><b id="bf_in">0</b></div><div class="bl"><span>Total Ritasi</span><b id="bf_rit">0</b></div>
+<h4>2. Moving Out</h4><div class="bl"><span>Moving Out Request</span><b id="bf_req">0</b></div><div class="bl"><span>Out Export</span><b id="bf_exp">0</b></div><div class="bl"><span>Out Replace/Domestik</span><b id="bf_rep">0</b></div>
+<h4>3. Label</h4><div class="bl"><span>Total Aktivitas Label</span><b id="bf_lbl">0</b></div>
+<h4>4. Stok &amp; Kapasitas</h4><div class="bl"><span>Ending Stock</span><b id="bf_end">0</b></div><div class="bl"><span>Kapasitas WH-5</span><b id="bf_cap">0</b></div>
+</details>
+<div class="tools"><button type="button" id="btn_open">Buka semua</button><button type="button" id="btn_close">Tutup semua</button></div>
 
 <div class="card">
   <h2>Tempel laporan shift sebelumnya</h2>
@@ -74,7 +133,7 @@ body[data-v="1"] .s1.g2,body[data-v="1"] .s1.g3,body[data-v="2"] .s2.g2,body[dat
 </div>
 <div class="card">
 <h2>Moving out request</h2>
-<div><label>pcs (total hari ini)</label><input class="calc" id="out_req"></div>
+<div class="sh s1"><div><label>Request Shift 1 (pcs)</label><input class="calc" id="req_s1"></div></div><div class="sh s2"><div><label>Request Shift 2 (pcs)</label><input class="calc" id="req_s2"></div></div><div class="sh s3"><div><label>Request Shift 3 (pcs)</label><input class="calc" id="req_s3"></div></div><div class="recap" id="recap_req"></div><h3>Total shift 1 + 2 + 3 (masuk laporan)</h3><div><label>pcs</label><input class="calc" id="t_req"></div><input type="hidden" id="b_req">
 </div>
 <div class="card">
 <h2>Delivery Export</h2>
@@ -102,7 +161,7 @@ body[data-v="1"] .s1.g2,body[data-v="1"] .s1.g3,body[data-v="2"] .s2.g2,body[dat
 </div>
 <div class="card">
 <h2>Return palet kosong</h2>
-<div class="g3"><div><label>Hijau</label><input class="calc" id="ret_hijau"></div><div><label>Pipa</label><input class="calc" id="ret_pipa"></div><div><label>Modif</label><input class="calc" id="ret_modif"></div></div>
+<h3>Shift <span class="vn"></span></h3><div class="sh s1 g3"><div><label>Hijau</label><input class="calc" id="ret_hijau_s1"></div><div><label>Pipa</label><input class="calc" id="ret_pipa_s1"></div><div><label>Modif</label><input class="calc" id="ret_modif_s1"></div></div><div class="sh s2 g3"><div><label>Hijau</label><input class="calc" id="ret_hijau_s2"></div><div><label>Pipa</label><input class="calc" id="ret_pipa_s2"></div><div><label>Modif</label><input class="calc" id="ret_modif_s2"></div></div><div class="sh s3 g3"><div><label>Hijau</label><input class="calc" id="ret_hijau_s3"></div><div><label>Pipa</label><input class="calc" id="ret_pipa_s3"></div><div><label>Modif</label><input class="calc" id="ret_modif_s3"></div></div><div class="recap" id="recap_ret_hijau"></div><div class="recap" id="recap_ret_pipa"></div><div class="recap" id="recap_ret_modif"></div><h3>Total shift 1 + 2 + 3 (masuk laporan)</h3><div class="g3"><div><label>Hijau</label><input class="calc" id="t_ret_hijau"></div><div><label>Pipa</label><input class="calc" id="t_ret_pipa"></div><div><label>Modif</label><input class="calc" id="t_ret_modif"></div></div><input type="hidden" id="b_ret_hijau"><input type="hidden" id="b_ret_pipa"><input type="hidden" id="b_ret_modif">
 </div>
 <div class="card">
 <h2>Aktivitas label di WH5</h2>
@@ -126,6 +185,7 @@ body[data-v="1"] .s1.g2,body[data-v="1"] .s1.g3,body[data-v="2"] .s2.g2,body[dat
   <textarea id="wa_output" readonly></textarea>
   <div class="row"><button id="btn_newday">Mulai hari baru</button><button id="btn_reset">Hapus semua</button><button id="btn_undo">Batalkan (undo)</button></div>
 </div>
+<div class="credit">created by Agus Setiawan</div>
 </div>
 
 <div class="bar"><div>
@@ -139,6 +199,8 @@ const KEY = 'nki_wh5_v21', UNDO = KEY + '_undo';
 const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const JAM = {1:'08.00 s/d 16.00 WIB', 2:'16.00 s/d 00.00 WIB', 3:'00.00 s/d 08.00 WIB'};
 const IN = ['pcr','tt','mc','tb','db'], EXP = ['pcr','tt','mc'], REP = ['pcr','mc','tb','db'];
+const ADD = ['req','ret_hijau','ret_pipa','ret_modif'];
+const sumShift = k => [1,2,3].reduce((a, n) => a + num(k + '_s' + n), 0);
 const fields = () => [...document.querySelectorAll('input, select')];
 
 // "1.200+800" -> 2000 (titik/koma dianggap pemisah ribuan)
@@ -160,7 +222,8 @@ function calc() {
   // rincian di laporan = gabungan laporan sebelumnya + rincian tiap shift
   const cat = (g, list) => Object.fromEntries(list.map(k => [k, num('b_' + g + '_' + k) + [1,2,3].reduce((a, n) => a + num(`r_${g}_${k}_s${n}`), 0)]));
   r.cin = cat('in', IN); r.cexp = cat('exp', EXP); r.crep = cat('rep', REP);
-  r.end = num('beg_stock') + r.tin - num('out_req') - r.texp - r.trep;
+  r.add = Object.fromEntries(ADD.map(k => [k, num('b_' + k) + sumShift(k)]));
+  r.end = num('beg_stock') + r.tin - r.add.req - r.texp - r.trep;
   r.pallet = Math.round(r.end / 24);
   r.cap = Math.floor(r.pallet / 13296 * 100);
   return r;
@@ -194,7 +257,7 @@ Ritasi In
 ${lines(r.rit, 'Truck')}
 Total Ritasi : ${fmt(r.trit)} Truck
 
-*Moving out request : ${fmt(num('out_req'))} pcs*
+*Moving out request : ${fmt(r.add.req)} pcs*
 
 *Delivery Export*
 - Exp plan                : ${v0('exp_plan')} cont
@@ -252,9 +315,9 @@ ${num('plan_rep_truck')} Truck    = ${fmt(num('plan_rep_pcs'))} pcs
 Total        = ${fmt(num('plan_rep_pcs'))} pcs
 
 *Return palet kosong*
-Palet hijau     : ${fmt(num('ret_hijau'))} plt
-Palet pipa      : ${fmt(num('ret_pipa'))} plt
-Palet modif   : ${fmt(num('ret_modif'))} plt
+Palet hijau     : ${fmt(r.add.ret_hijau)} plt
+Palet pipa      : ${fmt(r.add.ret_pipa)} plt
+Palet modif   : ${fmt(r.add.ret_modif)} plt
 
 *Aktivitas label di WH5*
 ${lines(r.lbl, 'pcs', ' ')}
@@ -288,8 +351,8 @@ function setView(n) {
 // judul, jam, dan PIC mengikuti shift saya
 function autoHead() {
   const my = +$('my_shift').value;
-  $('shift_label').value = my;
-  $('jam_info').value = JAM[my];
+  $('shift_label').value = my === 3 ? '1 s/d 3' : my;
+  $('jam_info').value = my === 3 ? '08.00 s/d 08.00 WIB' : JAM[my];
   $('pic_head').value = 'PIC shift ' + (my % 3 + 1);
 }
 function mark(id, label, a, t, empty) {
@@ -319,6 +382,13 @@ function update() {
   }
   for (const [g, list, cats] of [['in', IN, r.cin], ['exp', EXP, r.cexp], ['rep', REP, r.crep]])
     list.forEach(k => { const e = $(`t_${g}_${k}`); if (e !== document.activeElement) e.value = cats[k] || ''; });
+  const LABEL = { req: '', ret_hijau: 'Hijau — ', ret_pipa: 'Pipa — ', ret_modif: 'Modif — ' };
+  ADD.forEach(k => {
+    const e = $('t_' + k); if (e !== document.activeElement) e.value = r.add[k] || '';
+    const lama = num('b_' + k);
+    $('recap_' + k).textContent = LABEL[k] + [1,2,3].map(n => `S${n}: ${fmt(num(k + '_s' + n))}`).join(' · ') +
+      (lama ? ` · Laporan sebelumnya: ${fmt(lama)}` : '') + ` · Total: ${fmt(r.add[k])}`;
+  });
   for (const k of ['in','rit','exp','rep','lbl'])
     $('recap_' + k).textContent = r[k].map((v, i) => `S${i + 1}: ${fmt(v)}`).join(' · ') + ` · Total: ${fmt(r['t' + k])}`;
   const stock = `${fmt(r.end)} pcs · ${fmt(r.pallet)} plt · ${r.cap}%`;
@@ -337,6 +407,7 @@ function restore(json) {
   const d = JSON.parse(json);
   $('wa_input').value = d.wa || '';
   fields().forEach(e => { if (e.id in d.f) e.value = d.f[e.id]; });
+  ADD.forEach(k => { const old = d.f[k === 'req' ? 'out_req' : k]; if (old !== undefined) $('b_' + k).value = old; });
 }
 const save = () => { try { localStorage.setItem(KEY, snapshot()); } catch (e) {} };
 const backup = () => { try { localStorage.setItem(UNDO, snapshot()); } catch (e) {} };
@@ -358,7 +429,7 @@ function besok(s) {
 function newDay() {
   backup();
   const r = calc(), date = besok($('tgl_aktifitas').value);
-  const keep = /^(tgl_plan|plan_|ret_|stk_|tim_|pic_name)/;
+  const keep = /^(tgl_plan|plan_|stk_|tim_|pic_name)/;
   fields().forEach(e => { if (!keep.test(e.id)) e.value = ''; });
   $('my_shift').value = '1';
   autoHead(); setView(1);
@@ -387,7 +458,8 @@ function after(block, re) {
 }
 
 function importWA() {
-  const text = $('wa_input').value.replace(/\r\n?/g, '\n').replace(/\u00A0/g, ' ');
+  const text = $('wa_input').value.replace(/\r\n?/g, '\n').replace(/\u00A0/g, ' ')
+    .replace(/\*?RANGKUMAN[\s\S]*?(?=\*?Beginning\s+stock)/i, '');
   if (!/aktifitas tire in/i.test(text)) { $('import_status').textContent = 'Teks laporan WA belum lengkap / tidak dikenali.'; return; }
   backup();
   const raw = $('wa_input').value;
@@ -409,7 +481,7 @@ function importWA() {
   shifts(inMain, 'in'); cats(inMain, 'b_in_', IN); shifts(ritSec, 'rit');
 
   const req = text.match(/Moving\s+out\s+request\s*[:=]\s*([0-9.,]+)/i);
-  set('out_req', req ? val(req[1]) : null);
+  set('b_req', req ? val(req[1]) : null);
 
   const delivery = (block, p) => {
     const map = { datang: /^\s*-?\s*Datang\b/i, sisa: /sisa\s+proses/i, ppick: /proses\s+picking/i, tpick: /tunggu\s+proses\./i,
@@ -435,7 +507,7 @@ function importWA() {
   if (pr) { set('tgl_plan', pr[1].replace(/\*/g, '').trim()); set('plan_rep_truck', val(pr[2])); set('plan_rep_pcs', val(pr[3])); }
 
   const palet = (block, p) => ['hijau','pipa','modif'].forEach(k => { const m = block.match(new RegExp('Palet\\s+' + k + '\\s*[:=]?\\s*([0-9.]+)', 'i')); set(p + k, m ? val(m[1]) : null); });
-  palet(section(text, 'Return palet kosong', ['Aktivitas label']), 'ret_');
+  palet(section(text, 'Return palet kosong', ['Aktivitas label']), 'b_ret_');
   shifts(section(text, 'Aktivitas label', ['Stok palet kosong']), 'lbl');
   palet(section(text, 'Stok palet kosong', ['Stock layer']), 'stk_');
 
@@ -457,6 +529,8 @@ function importWA() {
     if (isi.length === 1) list.forEach(k => { $(`r_${g}_${k}_s${isi[0]}`).value = $(`b_${g}_${k}`).value; $(`b_${g}_${k}`).value = ''; });
   }
   $('newday_box').hidden = last < 3;
+  // baru shift 1 yang berjalan: total di laporan pasti milik shift 1
+  if (last === 1) ADD.forEach(k => { $(k + '_s1').value = $('b_' + k).value; $('b_' + k).value = ''; });
   update();
   $('import_status').textContent = `Berhasil impor ${n} data.` + (last < 3 ? ` Sekarang isi Shift ${last + 1}.` : '') +
     (missing.length ? ` PERIKSA, ${missing.length} data tidak terbaca: ${missing.join(', ')}` : '');
@@ -470,6 +544,8 @@ fields().filter(e => e.id !== 'my_shift').forEach(e => e.addEventListener('input
   if (m) $(m[1] + '_belum').value = $(m[1] + '_total').value = '';
   const t = e.id.match(/^t_(in|exp|rep)_(\w+)$/);
   if (t) $(`b_${t[1]}_${t[2]}`).value = val(e.value) - [1,2,3].reduce((a, n) => a + num(`r_${t[1]}_${t[2]}_s${n}`), 0);
+  const a = e.id.match(/^t_(req|ret_\w+)$/);
+  if (a) $('b_' + a[1]).value = val(e.value) - sumShift(a[1]);
   update();
 }));
 fields().filter(e => e.id.startsWith('t_')).forEach(e => e.addEventListener('blur', update));
@@ -489,7 +565,7 @@ $('btn_undo').onclick = () => {
 };
 function copy() {
   const out = $('wa_output');
-  const fallback = () => { out.focus(); out.select(); out.setSelectionRange(0, out.value.length);
+  const fallback = () => { out.closest('.card').classList.add('open'); out.focus(); out.select(); out.setSelectionRange(0, out.value.length);
     toast(document.execCommand('copy') ? 'Tersalin! Paste di grup WA' : 'Gagal copy, salin manual dari preview'); };
   if (navigator.clipboard) navigator.clipboard.writeText(out.value).then(() => toast('Tersalin! Paste di grup WA'), fallback);
   else fallback();
@@ -499,8 +575,87 @@ $('btn_wa').onclick = () => window.open('https://wa.me/?text=' + encodeURICompon
 
 autoHead();
 try { const d = localStorage.getItem(KEY); if (d) restore(d); } catch (e) {}
+if ($('my_shift').value === '3' && $('shift_label').value === '3') autoHead();
 setView(+$('my_shift').value);
 update();
+</script>
+<script>
+/* ===== Tampilan: kartu bisa dibuka/ditutup. Tidak mengubah hitungan. ===== */
+const UI_KEY = KEY + '_ui';
+const INFO = {
+  'Tempel laporan shift sebelumnya': ['📋', () => 'Import dari grup WA'],
+  'Judul laporan': ['🗓️', () => `Shift ${$('shift_label').value} · ${$('tgl_aktifitas').value || 'tanggal kosong'}`],
+  'Beginning stock tire': ['🏁', () => fmt(num('beg_stock')) + ' pcs'],
+  'Aktifitas tire in': ['📥', r => `${fmt(r.tin)} pcs · ${fmt(r.trit)} truck`, 'in'],
+  'Moving out request': ['📝', r => fmt(r.add.req) + ' pcs'],
+  'Delivery Export': ['🚢', () => `Datang ${v0('exp_datang')} dari plan ${v0('exp_plan')} cont`],
+  'Moving out Export': ['📤', r => fmt(r.texp) + ' pcs', 'exp'],
+  'Delivery Replace/Domestik': ['🚚', () => `Datang ${v0('rep_datang')} dari plan ${v0('rep_plan')} cont`],
+  'Moving out Replace/Domestik': ['📦', r => fmt(r.trep) + ' pcs', 'rep'],
+  'Stok Tire WH-5': ['🛞', r => fmt(r.end) + ' pcs'],
+  'Plan Export & Replace': ['🎯', () => $('tgl_plan').value || 'tanggal plan kosong'],
+  'Return palet kosong': ['↩️', r => `Hijau ${fmt(r.add.ret_hijau)} · Pipa ${fmt(r.add.ret_pipa)} · Modif ${fmt(r.add.ret_modif)}`],
+  'Aktivitas label di WH5': ['🏷️', r => fmt(r.tlbl) + ' pcs'],
+  'Stok palet kosong': ['🧱', () => `Hijau ${num('stk_hijau')} · Pipa ${num('stk_pipa')} · Modif ${num('stk_modif')}`],
+  'Stock layer & tim': ['👷', () => $('stk_layer').value || 'Jumlah tim'],
+  'PIC shift berikutnya': ['👤', () => `${$('pic_head').value} · ${$('pic_name').value || 'nama belum diisi'}`],
+  'Preview laporan': ['💬', () => 'Lihat teks WA']
+};
+let opened = ['Tempel laporan shift sebelumnya'];
+try { opened = JSON.parse(localStorage.getItem(UI_KEY)) || opened; } catch (e) {}
+const cards = [...document.querySelectorAll('.card')].map(card => {
+  const h = card.querySelector('h2'), name = h.textContent;
+  h.remove();
+  const body = document.createElement('div'); body.className = 'body'; body.append(...card.childNodes);
+  const head = document.createElement('button'); head.type = 'button'; head.className = 'head';
+  head.innerHTML = `<i class="ico" style="font-style:normal">${INFO[name][0]}</i><span class="ttl"><b></b><span></span></span><em class="badge" style="font-style:normal"></em><span class="chev">▼</span>`;
+  head.querySelector('b').textContent = name;
+  card.append(head, body);
+  const c = { card, head, name };
+  setOpen(c, opened.includes(name));
+  head.onclick = () => { setOpen(c, !card.classList.contains('open')); remember(); };
+  return c;
+});
+function setOpen(c, on) { c.card.classList.toggle('open', on); c.head.setAttribute('aria-expanded', on); }
+function remember() { try { localStorage.setItem(UI_KEY, JSON.stringify(cards.filter(c => c.card.classList.contains('open')).map(c => c.name))); } catch (e) {} }
+try { $('brief').open = localStorage.getItem(UI_KEY + '_brief') === '1'; } catch (e) {}
+$('brief').addEventListener('toggle', () => { try { localStorage.setItem(UI_KEY + '_brief', $('brief').open ? '1' : '0'); } catch (e) {} });
+$('btn_open').onclick = () => { $('brief').open = true; cards.forEach(c => setOpen(c, true)); remember(); };
+$('btn_close').onclick = () => { $('brief').open = false; cards.forEach(c => setOpen(c, false)); remember(); };
+// peringatan selalu terlihat walau kartu preview ditutup
+const preview = cards.find(c => c.name === 'Preview laporan').card;
+preview.before($('check'));
+
+function decorate() {
+  const r = calc();
+  cards.forEach(c => {
+    const [, info, g] = INFO[c.name];
+    c.head.querySelector('.ttl span').textContent = info(r);
+    if (g) {
+      const all = Object.values(r['c' + g]).reduce((a, x) => a + x, 0), t = r['t' + g], b = c.head.querySelector('.badge');
+      b.className = 'badge' + (all || t ? (all === t ? ' ok' : ' err') : '');
+      b.textContent = all || t ? (all === t ? '✓ Sama' : '✗ Selisih') : '';
+    }
+  });
+  // rangkuman briefing: hanya di layar, hanya shift 3, tidak ikut ke WA
+  $('brief').hidden = r.my !== 3;
+  $('bf_title').textContent = `Shift ${$('shift_label').value} · ${$('tgl_aktifitas').value}`;
+  for (const [id, v] of [['in', fmt(r.tin) + ' pcs'], ['rit', fmt(r.trit) + ' Truck'], ['req', fmt(r.add.req) + ' pcs'],
+    ['exp', fmt(r.texp) + ' pcs'], ['rep', fmt(r.trep) + ' pcs'], ['lbl', fmt(r.tlbl) + ' pcs'],
+    ['end', fmt(r.end) + ' pcs'], ['cap', r.cap + ' %']]) $('bf_' + id).textContent = v;
+  $('h_stock').textContent = fmt(r.end);
+  $('h_pallet').textContent = fmt(r.pallet) + ' pallet';
+  $('h_cap').textContent = 'Kapasitas ' + r.cap + '%';
+  $('h_sub').textContent = `${$('tgl_aktifitas').value || 'Tanggal belum diisi'} · Shift ${$('shift_label').value}`;
+  const m = $('h_meter');
+  m.style.width = Math.max(0, Math.min(100, r.cap)) + '%';
+  m.className = r.cap >= 95 ? 'full' : r.cap >= 85 ? 'mid' : '';
+  // tawaran "hari baru" tidak boleh tersembunyi
+  if (!$('newday_box').hidden) setOpen(cards[0], true);
+}
+const hitung = update;
+update = function () { hitung(); decorate(); };
+decorate();
 </script>
 </body>
 </html>
