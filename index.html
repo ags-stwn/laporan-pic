@@ -78,6 +78,12 @@ input,select,textarea{border-radius:10px;border-color:var(--line);background:#f8
 .bar button{border-radius:12px;padding:13px}
 .wrap{padding-bottom:140px}
 #check{margin:0 0 8px}
+.pal{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}
+.palhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.paltot{font-size:20px;font-weight:800;color:var(--p)}
+.cells{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.cells input{text-align:center;padding:9px 2px;border-radius:6px;background:#dcfce7;border:1px dashed #86a98f}
+.palbtn{display:flex;gap:6px;margin-top:8px}.palbtn button{flex:1;padding:8px 4px;font-size:12px}
 .brief{background:#fff;border:2px solid var(--p);border-radius:16px;padding:14px;margin-top:10px}
 .brief[hidden]{display:none}
 .brief summary{font-size:15px;margin:0;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -169,7 +175,28 @@ input,select,textarea{border-radius:10px;border-color:var(--line);background:#f8
 </div>
 <div class="card">
 <h2>Stok palet kosong</h2>
-<div class="g3"><div><label>Hijau</label><input class="calc" id="stk_hijau"></div><div><label>Pipa</label><input class="calc" id="stk_pipa"></div><div><label>Modif</label><input class="calc" id="stk_modif"></div></div>
+<p class="note">Isi tiap kotak sesuai hitungan di lapangan, total dijumlah otomatis.</p>
+<div class="pal" data-k="hijau">
+<div class="palhead"><b>Palet hijau</b><span class="paltot">0 plt</span></div>
+<input type="hidden" id="stk_hijau"><input type="hidden" id="prev_stk_hijau">
+<div class="cells"></div>
+<div class="note palprev"></div>
+<div class="palbtn"><button type="button" data-a="add">+ 4 kotak</button><button type="button" data-a="prev">Pakai angka lalu</button><button type="button" data-a="clear">Kosongkan</button></div>
+</div>
+<div class="pal" data-k="pipa">
+<div class="palhead"><b>Palet pipa</b><span class="paltot">0 plt</span></div>
+<input type="hidden" id="stk_pipa"><input type="hidden" id="prev_stk_pipa">
+<div class="cells"></div>
+<div class="note palprev"></div>
+<div class="palbtn"><button type="button" data-a="add">+ 4 kotak</button><button type="button" data-a="prev">Pakai angka lalu</button><button type="button" data-a="clear">Kosongkan</button></div>
+</div>
+<div class="pal" data-k="modif">
+<div class="palhead"><b>Palet modif</b><span class="paltot">0 plt</span></div>
+<input type="hidden" id="stk_modif"><input type="hidden" id="prev_stk_modif">
+<div class="cells"></div>
+<div class="note palprev"></div>
+<div class="palbtn"><button type="button" data-a="add">+ 4 kotak</button><button type="button" data-a="prev">Pakai angka lalu</button><button type="button" data-a="clear">Kosongkan</button></div>
+</div>
 </div>
 <div class="card">
 <h2>Stock layer &amp; tim</h2>
@@ -201,7 +228,7 @@ const JAM = {1:'08.00 s/d 16.00 WIB', 2:'16.00 s/d 00.00 WIB', 3:'00.00 s/d 08.0
 const IN = ['pcr','tt','mc','tb','db'], EXP = ['pcr','tt','mc'], REP = ['pcr','mc','tb','db'];
 const ADD = ['req','ret_hijau','ret_pipa','ret_modif'];
 const sumShift = k => [1,2,3].reduce((a, n) => a + num(k + '_s' + n), 0);
-const fields = () => [...document.querySelectorAll('input, select')];
+const fields = () => [...document.querySelectorAll('input:not(.cell), select')];
 
 // "1.200+800" -> 2000 (titik/koma dianggap pemisah ribuan)
 const val = s => String(s || '').split('+').reduce((a, p) => a + (parseInt(p.replace(/[^0-9-]/g, ''), 10) || 0), 0);
@@ -395,6 +422,8 @@ function update() {
   $('d_stock').textContent = $('d_stock2').textContent = stock;
   $('wa_output').value = buildText(r);
   if (r.end < 0) warn.push('Stok akhir minus');
+  const belumHitung = ['hijau','pipa','modif'].filter(k => !$('stk_' + k).value && val($('prev_stk_' + k).value));
+  if (belumHitung.length) warn.push('Palet kosong ' + belumHitung.join(', ') + ' belum dihitung');
   if (!$('tgl_aktifitas').value.trim()) warn.push('Tanggal aktifitas belum diisi');
   if (!$('pic_name').value.trim()) warn.push('Nama PIC belum diisi');
   $('check').hidden = !warn.length;
@@ -517,6 +546,9 @@ function importWA() {
     const m = text.match(new RegExp('Tim\\s+' + k + '\\s*[:=]?\\s*([0-9.]+)', 'i')); set(id, m ? val(m[1]) : null);
   });
 
+  // palet kosong dihitung ulang sesuai aktual: angka lama hanya jadi acuan
+  ['hijau','pipa','modif'].forEach(k => { $('prev_stk_' + k).value = $('stk_' + k).value; $('stk_' + k).value = ''; });
+
   // shift berikutnya = setelah shift terakhir yang ada di laporan
   let last = h ? Math.max(0, ...(h[2].match(/[123]/g) || []).map(Number)) : 0;
   [1,2,3].forEach(i => { if (['in','rit','exp','rep','lbl'].some(k => num(k + '_s' + i) > 0)) last = Math.max(last, i); });
@@ -626,7 +658,53 @@ $('btn_close').onclick = () => { $('brief').open = false; cards.forEach(c => set
 const preview = cards.find(c => c.name === 'Preview laporan').card;
 preview.before($('check'));
 
+// kotak hitung palet: isinya disimpan sebagai "9+12+5" di stk_*
+const pals = [...document.querySelectorAll('.pal')];
+const isiKotak = box => [...box.querySelectorAll('.cell')].map(e => e.value.trim()).join('+').replace(/\++$/, '');
+function tambahKotak(box, n) {
+  const wrap = box.querySelector('.cells');
+  for (let i = 0; i < n; i++) {
+    const e = document.createElement('input');
+    e.className = 'cell'; e.inputMode = 'tel'; e.enterKeyHint = 'next';
+    e.setAttribute('aria-label', `Palet ${box.dataset.k} kotak ${wrap.children.length + 1}`);
+    e.oninput = () => { $('stk_' + box.dataset.k).value = isiKotak(box); update(); };
+    e.onkeydown = ev => {
+      if (ev.key !== 'Enter') return;
+      ev.preventDefault();
+      if (!e.nextElementSibling) tambahKotak(box, 4);
+      e.nextElementSibling.focus();
+    };
+    wrap.append(e);
+  }
+}
+pals.forEach(box => {
+  const k = box.dataset.k;
+  tambahKotak(box, 4);
+  box.querySelector('[data-a=add]').onclick = () => tambahKotak(box, 4);
+  box.querySelector('[data-a=prev]').onclick = () => { $('stk_' + k).value = $('prev_stk_' + k).value; update(); };
+  box.querySelector('[data-a=clear]').onclick = () => { if (confirm(`Kosongkan hitungan palet ${k}?`)) {
+    $('stk_' + k).value = '';
+    [...box.querySelectorAll('.cell')].slice(4).forEach(e => e.remove());
+    update();
+  } };
+});
+function gambarPalet() {
+  pals.forEach(box => {
+    const k = box.dataset.k, simpan = $('stk_' + k).value, prev = $('prev_stk_' + k).value;
+    if (isiKotak(box) !== simpan) {
+      const isi = simpan ? simpan.split('+') : [];
+      const cells = box.querySelector('.cells');
+      while (cells.children.length < isi.length) tambahKotak(box, 4);
+      [...cells.children].forEach((e, i) => e.value = isi[i] || '');
+    }
+    box.querySelector('.paltot').textContent = fmt(num('stk_' + k)) + ' plt';
+    box.querySelector('.palprev').textContent = prev ? `Laporan sebelumnya: ${fmt(val(prev))} plt` : '';
+    box.querySelector('[data-a=prev]').hidden = !prev;
+  });
+}
+
 function decorate() {
+  gambarPalet();
   const r = calc();
   cards.forEach(c => {
     const [, info, g] = INFO[c.name];
