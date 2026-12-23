@@ -78,11 +78,25 @@ input,select,textarea{border-radius:10px;border-color:var(--line);background:#f8
 .bar button{border-radius:12px;padding:13px}
 .wrap{padding-bottom:140px}
 #check{margin:0 0 8px}
+.dst{border:1px solid var(--line);border-radius:12px;padding:10px}
+.drow{display:grid;grid-template-columns:18px minmax(0,1fr) 90px 34px;gap:6px;margin-bottom:6px}
+.drow input.qty{text-align:right;background:#dcfce7;border:1px dashed #86a98f;font-weight:700}
+.drow button{padding:0;background:#f1f5f9;color:var(--mut)}
+.pertujuan{background:var(--pl);border-radius:10px;padding:4px 10px;margin-top:8px}
+.pertujuan:empty{display:none}
 .pal{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}
 .palhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .paltot{font-size:20px;font-weight:800;color:var(--p)}
 .cells{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .cells input{text-align:center;padding:9px 2px;border-radius:6px;background:#dcfce7;border:1px dashed #86a98f}
+.cells{counter-reset:kotak;gap:6px}
+.kotak{counter-increment:kotak;display:grid;grid-template-columns:1fr auto;align-items:center;min-width:0}
+.kotak::before{content:counter(kotak);font-size:11px;font-weight:700;color:var(--mut);padding-left:3px}
+.kotak button{padding:2px 7px;font-size:11px;background:none;color:var(--mut)}
+.kotak input{grid-column:1/-1}
+.rows{counter-reset:tujuan}
+.drow{counter-increment:tujuan}
+.drow::before{content:counter(tujuan) ".";align-self:center;font-size:12px;font-weight:700;color:var(--mut)}
 .palbtn{display:flex;gap:6px;margin-top:8px}.palbtn button{flex:1;padding:8px 4px;font-size:12px}
 .brief{background:#fff;border:2px solid var(--p);border-radius:16px;padding:14px;margin-top:10px}
 .brief[hidden]{display:none}
@@ -112,6 +126,7 @@ input,select,textarea{border-radius:10px;border-color:var(--line);background:#f8
 <h4>3. Label</h4><div class="bl"><span>Total Aktivitas Label</span><b id="bf_lbl">0</b></div>
 <h4>4. Stok &amp; Kapasitas</h4><div class="bl"><span>Ending Stock</span><b id="bf_end">0</b></div><div class="bl"><span>Kapasitas WH-5</span><b id="bf_cap">0</b></div>
 </details>
+<datalist id="list_tujuan"></datalist>
 <div class="tools"><button type="button" id="btn_open">Buka semua</button><button type="button" id="btn_close">Tutup semua</button></div>
 
 <div class="card">
@@ -139,7 +154,7 @@ input,select,textarea{border-radius:10px;border-color:var(--line);background:#f8
 </div>
 <div class="card">
 <h2>Moving out request</h2>
-<div class="sh s1"><div><label>Request Shift 1 (pcs)</label><input class="calc" id="req_s1"></div></div><div class="sh s2"><div><label>Request Shift 2 (pcs)</label><input class="calc" id="req_s2"></div></div><div class="sh s3"><div><label>Request Shift 3 (pcs)</label><input class="calc" id="req_s3"></div></div><div class="recap" id="recap_req"></div><h3>Total shift 1 + 2 + 3 (masuk laporan)</h3><div><label>pcs</label><input class="calc" id="t_req"></div><input type="hidden" id="b_req">
+<div class="sh s1"><div class="dst" data-id="req_s1"><div class="palhead"><b>Moving Out Request Shift 1</b><span class="paltot">0 pcs</span></div><input type="hidden" id="req_s1"><input type="hidden" id="d_req_s1"><div class="rows"></div><div class="palbtn"><button type="button" class="adddst">+ Tambah tujuan</button><button type="button" class="cleardst">Kosongkan</button></div></div></div><div class="sh s2"><div class="dst" data-id="req_s2"><div class="palhead"><b>Moving Out Request Shift 2</b><span class="paltot">0 pcs</span></div><input type="hidden" id="req_s2"><input type="hidden" id="d_req_s2"><div class="rows"></div><div class="palbtn"><button type="button" class="adddst">+ Tambah tujuan</button><button type="button" class="cleardst">Kosongkan</button></div></div></div><div class="sh s3"><div class="dst" data-id="req_s3"><div class="palhead"><b>Moving Out Request Shift 3</b><span class="paltot">0 pcs</span></div><input type="hidden" id="req_s3"><input type="hidden" id="d_req_s3"><div class="rows"></div><div class="palbtn"><button type="button" class="adddst">+ Tambah tujuan</button><button type="button" class="cleardst">Kosongkan</button></div></div></div><div class="recap" id="recap_req"></div><div class="pertujuan" id="tuj_req"></div><h3>Total shift 1 + 2 + 3 (masuk laporan)</h3><div><label>pcs</label><input class="calc" id="t_req"></div><input type="hidden" id="b_req">
 </div>
 <div class="card">
 <h2>Delivery Export</h2>
@@ -147,7 +162,7 @@ input,select,textarea{border-radius:10px;border-color:var(--line);background:#f8
 </div>
 <div class="card">
 <h2>Moving out Export</h2>
-<div class="sh s1"><div><label>Total Out Export Shift 1</label><input class="calc" id="exp_s1"></div></div><div class="sh s2"><div><label>Total Out Export Shift 2</label><input class="calc" id="exp_s2"></div></div><div class="sh s3"><div><label>Total Out Export Shift 3</label><input class="calc" id="exp_s3"></div></div><div class="recap" id="recap_exp"></div><h3>Rincian shift <span class="vn"></span> (untuk mencocokkan)</h3><div class="sh s1 g3"><div><label>PCR</label><input class="calc" id="r_exp_pcr_s1"></div><div><label>T-Tire</label><input class="calc" id="r_exp_tt_s1"></div><div><label>MC</label><input class="calc" id="r_exp_mc_s1"></div></div><div class="sh s2 g3"><div><label>PCR</label><input class="calc" id="r_exp_pcr_s2"></div><div><label>T-Tire</label><input class="calc" id="r_exp_tt_s2"></div><div><label>MC</label><input class="calc" id="r_exp_mc_s2"></div></div><div class="sh s3 g3"><div><label>PCR</label><input class="calc" id="r_exp_pcr_s3"></div><div><label>T-Tire</label><input class="calc" id="r_exp_tt_s3"></div><div><label>MC</label><input class="calc" id="r_exp_mc_s3"></div></div><div class="chk" id="chk_exp"></div><h3>Total rincian shift 1 + 2 + 3 (masuk laporan)</h3><div class="g3"><div><label>PCR</label><input class="calc" id="t_exp_pcr"><input type="hidden" id="b_exp_pcr"></div><div><label>T-Tire</label><input class="calc" id="t_exp_tt"><input type="hidden" id="b_exp_tt"></div><div><label>MC</label><input class="calc" id="t_exp_mc"><input type="hidden" id="b_exp_mc"></div></div><div class="chk" id="all_exp"></div>
+<div class="sh s1"><div class="dst" data-id="exp_s1"><div class="palhead"><b>Total Out Export Shift 1</b><span class="paltot">0 pcs</span></div><input type="hidden" id="exp_s1"><input type="hidden" id="d_exp_s1"><div class="rows"></div><div class="palbtn"><button type="button" class="adddst">+ Tambah tujuan</button><button type="button" class="cleardst">Kosongkan</button></div></div></div><div class="sh s2"><div class="dst" data-id="exp_s2"><div class="palhead"><b>Total Out Export Shift 2</b><span class="paltot">0 pcs</span></div><input type="hidden" id="exp_s2"><input type="hidden" id="d_exp_s2"><div class="rows"></div><div class="palbtn"><button type="button" class="adddst">+ Tambah tujuan</button><button type="button" class="cleardst">Kosongkan</button></div></div></div><div class="sh s3"><div class="dst" data-id="exp_s3"><div class="palhead"><b>Total Out Export Shift 3</b><span class="paltot">0 pcs</span></div><input type="hidden" id="exp_s3"><input type="hidden" id="d_exp_s3"><div class="rows"></div><div class="palbtn"><button type="button" class="adddst">+ Tambah tujuan</button><button type="button" class="cleardst">Kosongkan</button></div></div></div><div class="recap" id="recap_exp"></div><div class="pertujuan" id="tuj_exp"></div><h3>Rincian shift <span class="vn"></span> (untuk mencocokkan)</h3><div class="sh s1 g3"><div><label>PCR</label><input class="calc" id="r_exp_pcr_s1"></div><div><label>T-Tire</label><input class="calc" id="r_exp_tt_s1"></div><div><label>MC</label><input class="calc" id="r_exp_mc_s1"></div></div><div class="sh s2 g3"><div><label>PCR</label><input class="calc" id="r_exp_pcr_s2"></div><div><label>T-Tire</label><input class="calc" id="r_exp_tt_s2"></div><div><label>MC</label><input class="calc" id="r_exp_mc_s2"></div></div><div class="sh s3 g3"><div><label>PCR</label><input class="calc" id="r_exp_pcr_s3"></div><div><label>T-Tire</label><input class="calc" id="r_exp_tt_s3"></div><div><label>MC</label><input class="calc" id="r_exp_mc_s3"></div></div><div class="chk" id="chk_exp"></div><h3>Total rincian shift 1 + 2 + 3 (masuk laporan)</h3><div class="g3"><div><label>PCR</label><input class="calc" id="t_exp_pcr"><input type="hidden" id="b_exp_pcr"></div><div><label>T-Tire</label><input class="calc" id="t_exp_tt"><input type="hidden" id="b_exp_tt"></div><div><label>MC</label><input class="calc" id="t_exp_mc"><input type="hidden" id="b_exp_mc"></div></div><div class="chk" id="all_exp"></div>
 </div>
 <div class="card">
 <h2>Delivery Replace/Domestik</h2>
@@ -155,7 +170,7 @@ input,select,textarea{border-radius:10px;border-color:var(--line);background:#f8
 </div>
 <div class="card">
 <h2>Moving out Replace/Domestik</h2>
-<div class="sh s1"><div><label>Total Out Replace Shift 1</label><input class="calc" id="rep_s1"></div></div><div class="sh s2"><div><label>Total Out Replace Shift 2</label><input class="calc" id="rep_s2"></div></div><div class="sh s3"><div><label>Total Out Replace Shift 3</label><input class="calc" id="rep_s3"></div></div><div class="recap" id="recap_rep"></div><h3>Rincian shift <span class="vn"></span> (untuk mencocokkan)</h3><div class="sh s1 g2"><div><label>PCR</label><input class="calc" id="r_rep_pcr_s1"></div><div><label>MC</label><input class="calc" id="r_rep_mc_s1"></div><div><label>TB</label><input class="calc" id="r_rep_tb_s1"></div><div><label>DB</label><input class="calc" id="r_rep_db_s1"></div></div><div class="sh s2 g2"><div><label>PCR</label><input class="calc" id="r_rep_pcr_s2"></div><div><label>MC</label><input class="calc" id="r_rep_mc_s2"></div><div><label>TB</label><input class="calc" id="r_rep_tb_s2"></div><div><label>DB</label><input class="calc" id="r_rep_db_s2"></div></div><div class="sh s3 g2"><div><label>PCR</label><input class="calc" id="r_rep_pcr_s3"></div><div><label>MC</label><input class="calc" id="r_rep_mc_s3"></div><div><label>TB</label><input class="calc" id="r_rep_tb_s3"></div><div><label>DB</label><input class="calc" id="r_rep_db_s3"></div></div><div class="chk" id="chk_rep"></div><h3>Total rincian shift 1 + 2 + 3 (masuk laporan)</h3><div class="g2"><div><label>PCR</label><input class="calc" id="t_rep_pcr"><input type="hidden" id="b_rep_pcr"></div><div><label>MC</label><input class="calc" id="t_rep_mc"><input type="hidden" id="b_rep_mc"></div><div><label>TB</label><input class="calc" id="t_rep_tb"><input type="hidden" id="b_rep_tb"></div><div><label>DB</label><input class="calc" id="t_rep_db"><input type="hidden" id="b_rep_db"></div></div><div class="chk" id="all_rep"></div>
+<div class="sh s1"><div class="dst" data-id="rep_s1"><div class="palhead"><b>Total Out Replace Shift 1</b><span class="paltot">0 pcs</span></div><input type="hidden" id="rep_s1"><input type="hidden" id="d_rep_s1"><div class="rows"></div><div class="palbtn"><button type="button" class="adddst">+ Tambah tujuan</button><button type="button" class="cleardst">Kosongkan</button></div></div></div><div class="sh s2"><div class="dst" data-id="rep_s2"><div class="palhead"><b>Total Out Replace Shift 2</b><span class="paltot">0 pcs</span></div><input type="hidden" id="rep_s2"><input type="hidden" id="d_rep_s2"><div class="rows"></div><div class="palbtn"><button type="button" class="adddst">+ Tambah tujuan</button><button type="button" class="cleardst">Kosongkan</button></div></div></div><div class="sh s3"><div class="dst" data-id="rep_s3"><div class="palhead"><b>Total Out Replace Shift 3</b><span class="paltot">0 pcs</span></div><input type="hidden" id="rep_s3"><input type="hidden" id="d_rep_s3"><div class="rows"></div><div class="palbtn"><button type="button" class="adddst">+ Tambah tujuan</button><button type="button" class="cleardst">Kosongkan</button></div></div></div><div class="recap" id="recap_rep"></div><div class="pertujuan" id="tuj_rep"></div><h3>Rincian shift <span class="vn"></span> (untuk mencocokkan)</h3><div class="sh s1 g2"><div><label>PCR</label><input class="calc" id="r_rep_pcr_s1"></div><div><label>MC</label><input class="calc" id="r_rep_mc_s1"></div><div><label>TB</label><input class="calc" id="r_rep_tb_s1"></div><div><label>DB</label><input class="calc" id="r_rep_db_s1"></div></div><div class="sh s2 g2"><div><label>PCR</label><input class="calc" id="r_rep_pcr_s2"></div><div><label>MC</label><input class="calc" id="r_rep_mc_s2"></div><div><label>TB</label><input class="calc" id="r_rep_tb_s2"></div><div><label>DB</label><input class="calc" id="r_rep_db_s2"></div></div><div class="sh s3 g2"><div><label>PCR</label><input class="calc" id="r_rep_pcr_s3"></div><div><label>MC</label><input class="calc" id="r_rep_mc_s3"></div><div><label>TB</label><input class="calc" id="r_rep_tb_s3"></div><div><label>DB</label><input class="calc" id="r_rep_db_s3"></div></div><div class="chk" id="chk_rep"></div><h3>Total rincian shift 1 + 2 + 3 (masuk laporan)</h3><div class="g2"><div><label>PCR</label><input class="calc" id="t_rep_pcr"><input type="hidden" id="b_rep_pcr"></div><div><label>MC</label><input class="calc" id="t_rep_mc"><input type="hidden" id="b_rep_mc"></div><div><label>TB</label><input class="calc" id="t_rep_tb"><input type="hidden" id="b_rep_tb"></div><div><label>DB</label><input class="calc" id="t_rep_db"><input type="hidden" id="b_rep_db"></div></div><div class="chk" id="all_rep"></div>
 </div>
 <div class="card">
 <h2>Stok Tire WH-5</h2>
@@ -181,21 +196,21 @@ input,select,textarea{border-radius:10px;border-color:var(--line);background:#f8
 <input type="hidden" id="stk_hijau"><input type="hidden" id="prev_stk_hijau">
 <div class="cells"></div>
 <div class="note palprev"></div>
-<div class="palbtn"><button type="button" data-a="add">+ 4 kotak</button><button type="button" data-a="prev">Pakai angka lalu</button><button type="button" data-a="clear">Kosongkan</button></div>
+<div class="palbtn"><button type="button" data-a="add">+ Tambah kotak</button><button type="button" data-a="prev">Pakai angka lalu</button><button type="button" data-a="clear">Kosongkan</button></div>
 </div>
 <div class="pal" data-k="pipa">
 <div class="palhead"><b>Palet pipa</b><span class="paltot">0 plt</span></div>
 <input type="hidden" id="stk_pipa"><input type="hidden" id="prev_stk_pipa">
 <div class="cells"></div>
 <div class="note palprev"></div>
-<div class="palbtn"><button type="button" data-a="add">+ 4 kotak</button><button type="button" data-a="prev">Pakai angka lalu</button><button type="button" data-a="clear">Kosongkan</button></div>
+<div class="palbtn"><button type="button" data-a="add">+ Tambah kotak</button><button type="button" data-a="prev">Pakai angka lalu</button><button type="button" data-a="clear">Kosongkan</button></div>
 </div>
 <div class="pal" data-k="modif">
 <div class="palhead"><b>Palet modif</b><span class="paltot">0 plt</span></div>
 <input type="hidden" id="stk_modif"><input type="hidden" id="prev_stk_modif">
 <div class="cells"></div>
 <div class="note palprev"></div>
-<div class="palbtn"><button type="button" data-a="add">+ 4 kotak</button><button type="button" data-a="prev">Pakai angka lalu</button><button type="button" data-a="clear">Kosongkan</button></div>
+<div class="palbtn"><button type="button" data-a="add">+ Tambah kotak</button><button type="button" data-a="prev">Pakai angka lalu</button><button type="button" data-a="clear">Kosongkan</button></div>
 </div>
 </div>
 <div class="card">
@@ -666,25 +681,34 @@ function tambahKotak(box, n) {
   for (let i = 0; i < n; i++) {
     const e = document.createElement('input');
     e.className = 'cell'; e.inputMode = 'tel'; e.enterKeyHint = 'next';
-    e.setAttribute('aria-label', `Palet ${box.dataset.k} kotak ${wrap.children.length + 1}`);
+    e.setAttribute('aria-label', `Jumlah palet ${box.dataset.k}`);
     e.oninput = () => { $('stk_' + box.dataset.k).value = isiKotak(box); update(); };
     e.onkeydown = ev => {
       if (ev.key !== 'Enter') return;
       ev.preventDefault();
-      if (!e.nextElementSibling) tambahKotak(box, 4);
-      e.nextElementSibling.focus();
+      if (!k.nextElementSibling) tambahKotak(box, 1);
+      k.nextElementSibling.querySelector('.cell').focus();
     };
-    wrap.append(e);
+    // nomor urut dibuat otomatis oleh CSS, jadi ikut berubah saat kotak dihapus
+    const k = document.createElement('div'); k.className = 'kotak';
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Hapus kotak');
+    x.onclick = () => {
+      if (e.value && !confirm(`Hapus kotak berisi ${e.value}?`)) return;
+      k.remove(); $('stk_' + box.dataset.k).value = isiKotak(box); update();
+    };
+    k.append(x, e);
+    wrap.append(k);
   }
 }
 pals.forEach(box => {
   const k = box.dataset.k;
   tambahKotak(box, 4);
-  box.querySelector('[data-a=add]').onclick = () => tambahKotak(box, 4);
+  box.querySelector('[data-a=add]').onclick = () => tambahKotak(box, 1);
   box.querySelector('[data-a=prev]').onclick = () => { $('stk_' + k).value = $('prev_stk_' + k).value; update(); };
   box.querySelector('[data-a=clear]').onclick = () => { if (confirm(`Kosongkan hitungan palet ${k}?`)) {
     $('stk_' + k).value = '';
-    [...box.querySelectorAll('.cell')].slice(4).forEach(e => e.remove());
+    [...box.querySelectorAll('.kotak')].slice(4).forEach(k => k.remove());
+    tambahKotak(box, 4 - box.querySelectorAll('.kotak').length);
     update();
   } };
 });
@@ -694,8 +718,8 @@ function gambarPalet() {
     if (isiKotak(box) !== simpan) {
       const isi = simpan ? simpan.split('+') : [];
       const cells = box.querySelector('.cells');
-      while (cells.children.length < isi.length) tambahKotak(box, 4);
-      [...cells.children].forEach((e, i) => e.value = isi[i] || '');
+      while (cells.children.length < isi.length) tambahKotak(box, 1);
+      cells.querySelectorAll('.cell').forEach((e, i) => e.value = isi[i] || '');
     }
     box.querySelector('.paltot').textContent = fmt(num('stk_' + k)) + ' plt';
     box.querySelector('.palprev').textContent = prev ? `Laporan sebelumnya: ${fmt(val(prev))} plt` : '';
@@ -703,7 +727,82 @@ function gambarPalet() {
   });
 }
 
+// Out Export/Replace per tujuan. Jumlahnya masuk ke total shift (exp_s1 dst) sebagai "200+1000"
+const TKEY = KEY + '_tujuan';
+let tujuanLama = [];
+try { tujuanLama = JSON.parse(localStorage.getItem(TKEY)) || []; } catch (e) {}
+const isiTujuan = () => $('list_tujuan').replaceChildren(...tujuanLama.map(t => new Option(t)));
+const gabung = rows => rows.map(r => r[1].trim()).join('+').replace(/\++$/, '');
+const bacaBaris = box => [...box.querySelectorAll('.drow')].map(d => [...d.querySelectorAll('input')].map(e => e.value));
+const dsts = [...document.querySelectorAll('.dst')];
+function simpanBaris(box) {
+  const rows = bacaBaris(box), id = box.dataset.id;
+  $('d_' + id).value = rows.some(r => r[0] || r[1]) ? JSON.stringify(rows) : '';
+  $(id).value = gabung(rows);
+  update();
+}
+function barisBaru(box, nama = '', jumlah = '') {
+  const d = document.createElement('div'); d.className = 'drow';
+  d.innerHTML = '<input class="cell" placeholder="Tujuan" aria-label="Tujuan" list="list_tujuan"><input class="cell qty" placeholder="pcs" aria-label="Jumlah pcs" inputmode="tel"><button type="button" aria-label="Hapus tujuan">✕</button>';
+  const [n, q] = d.querySelectorAll('input');
+  n.value = nama; q.value = jumlah;
+  n.oninput = q.oninput = () => simpanBaris(box);
+  n.onchange = () => {
+    const t = n.value.trim();
+    if (t && !tujuanLama.some(x => x.toLowerCase() === t.toLowerCase())) {
+      tujuanLama.push(t); isiTujuan();
+      try { localStorage.setItem(TKEY, JSON.stringify(tujuanLama)); } catch (e) {}
+    }
+  };
+  d.querySelector('button').onclick = () => {
+    if ((n.value || q.value) && !confirm('Hapus tujuan ini?')) return;
+    d.remove(); simpanBaris(box);
+  };
+  box.querySelector('.rows').append(d);
+}
+dsts.forEach(box => {
+  box.querySelector('.adddst').onclick = () => barisBaru(box);
+  box.querySelector('.cleardst').onclick = () => {
+    if (!confirm('Kosongkan semua tujuan di shift ini?')) return;
+    box.querySelector('.rows').replaceChildren();
+    $('d_' + box.dataset.id).value = $(box.dataset.id).value = '';
+    update();
+  };
+});
+isiTujuan();
+function gambarTujuan() {
+  dsts.forEach(box => {
+    const id = box.dataset.id, total = $(id).value;
+    let data = [];
+    try { data = JSON.parse($('d_' + id).value) || []; } catch (e) {}
+    // angka dari import laporan tidak punya nama tujuan: tampilkan sebagai satu baris
+    if (gabung(data) !== total) data = total ? [['', total]] : [];
+    const tampil = bacaBaris(box);
+    if (!tampil.length || gabung(tampil) !== total || (data.length && JSON.stringify(tampil) !== JSON.stringify(data))) {
+      box.querySelector('.rows').replaceChildren();
+      (data.length ? data : [['', '']]).forEach(r => barisBaru(box, r[0], r[1]));
+    }
+    box.querySelector('.paltot').textContent = fmt(num(id)) + ' pcs';
+  });
+  for (const g of ['req', 'exp', 'rep']) {
+    const jumlah = new Map();
+    // request dari laporan yang di-import belum terbagi per shift
+    if (g === 'req' && num('b_req')) jumlah.set('', ['Total', num('b_req')]);
+    dsts.filter(b => b.dataset.id.startsWith(g)).forEach(b => bacaBaris(b).forEach(([nama, q]) => {
+      if (!val(q)) return;
+      const key = nama.trim().toLowerCase(), lama = jumlah.get(key) || [nama.trim() || 'Total', 0];
+      lama[1] += val(q); jumlah.set(key, lama);
+    }));
+    $('tuj_' + g).replaceChildren(...[...jumlah.values()].map(([nama, q]) => {
+      const row = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b');
+      row.className = 'bl'; a.textContent = nama; b.textContent = fmt(q) + ' pcs'; row.append(a, b);
+      return row;
+    }));
+  }
+}
+
 function decorate() {
+  gambarTujuan();
   gambarPalet();
   const r = calc();
   cards.forEach(c => {
