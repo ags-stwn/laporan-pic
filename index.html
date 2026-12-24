@@ -78,6 +78,8 @@ input,select,textarea{border-radius:10px;border-color:var(--line);background:#f8
 .bar button{border-radius:12px;padding:13px}
 .wrap{padding-bottom:140px}
 #check{margin:0 0 8px}
+.sync{display:inline-block;margin-top:6px;font-size:11px;font-weight:600;background:rgba(255,255,255,.18);border-radius:20px;padding:3px 10px}
+.sync[hidden]{display:none}
 .dst{border:1px solid var(--line);border-radius:12px;padding:10px}
 .drow{display:grid;grid-template-columns:18px minmax(0,1fr) 90px 34px;gap:6px;margin-bottom:6px}
 .drow input.qty{text-align:right;background:#dcfce7;border:1px dashed #86a98f;font-weight:700}
@@ -115,6 +117,7 @@ input,select,textarea{border-radius:10px;border-color:var(--line);background:#f8
 <div class="wrap">
 <header class="hero"><div>
   <h1>Laporan Shift NKI WH-5</h1><div class="sub" id="h_sub"></div>
+  <div class="sync" id="sync" hidden></div>
   <div class="big"><span id="h_stock">0</span> <small>pcs stok tire</small></div>
   <div class="meter"><i id="h_meter"></i></div>
   <div class="meta"><span id="h_pallet"></span><span id="h_cap"></span></div>
@@ -127,7 +130,7 @@ input,select,textarea{border-radius:10px;border-color:var(--line);background:#f8
 <h4>4. Stok &amp; Kapasitas</h4><div class="bl"><span>Ending Stock</span><b id="bf_end">0</b></div><div class="bl"><span>Kapasitas WH-5</span><b id="bf_cap">0</b></div>
 </details>
 <datalist id="list_tujuan"></datalist>
-<div class="tools"><button type="button" id="btn_open">Buka semua</button><button type="button" id="btn_close">Tutup semua</button></div>
+<div class="tools"><button type="button" id="share">🔗 Buat link bersama</button><button type="button" id="btn_open">Buka semua</button><button type="button" id="btn_close">Tutup semua</button></div>
 
 <div class="card">
   <h2>Tempel laporan shift sebelumnya</h2>
@@ -215,7 +218,7 @@ input,select,textarea{border-radius:10px;border-color:var(--line);background:#f8
 </div>
 <div class="card">
 <h2>Stock layer &amp; tim</h2>
-<div><label>Stock layer</label><input id="stk_layer"></div><div class="g2"><div><label>Tim Delivery (team)</label><input class="calc" id="tim_del"></div><div><label>Tim Prepare (operator)</label><input class="calc" id="tim_prep"></div><div><label>Tim Supply (operator)</label><input class="calc" id="tim_sup"></div><div><label>Tim Label (mp)</label><input class="calc" id="tim_lbl"></div></div>
+<div><label>Stock layer</label><input id="stk_layer"></div><div class="g2"><div><label>Tim Delivery (team)</label><input id="tim_del"></div><div><label>Tim Prepare (operator)</label><input id="tim_prep"></div><div><label>Tim Supply (operator)</label><input id="tim_sup"></div><div><label>Tim Label (mp)</label><input id="tim_lbl"></div></div>
 </div>
 <div class="card">
 <h2>PIC shift berikutnya</h2>
@@ -273,6 +276,9 @@ function calc() {
 
 const belum = p => txt(p + '_belum') || String(Math.max(0, cont($(p === 'exp' ? 'exp_plan' : 'rep_plan').value) - cont($(p + '_datang').value)));
 const total = p => txt(p + '_total') || v0(p + '_datang');
+
+// isian angka diberi satuan otomatis, isian teks ditulis apa adanya
+const tim = (id, unit) => { const v = $(id).value.trim(); return /^[\d.+ ]*$/.test(v) ? `${val(v)} ${unit}` : v; };
 
 function buildText(r) {
   const lines = (a, unit, gap = '  ') => a.map((v, i) => `Shift ${i + 1}${gap}: ${fmt(v)} ${unit}`).join('\n');
@@ -373,10 +379,10 @@ Palet modif  : ${fmt(num('stk_modif'))} plt
 *Stock layer*
 ${$('stk_layer').value}
 
-Total Tim Delivery : ${num('tim_del')} team
-Total Tim prepare : ${num('tim_prep')} operator
-Total Tim Supply   : ${num('tim_sup')} operator
-Total Tim label      : ${num('tim_lbl')} mp
+Total Tim Delivery : ${tim('tim_del', 'team')}
+Total Tim prepare : ${tim('tim_prep', 'operator')}
+Total Tim Supply   : ${tim('tim_sup', 'operator')}
+Total Tim label      : ${tim('tim_lbl', 'mp')}
 
 *${head}*
 ${$('pic_name').value.trim()}
@@ -557,8 +563,9 @@ function importWA() {
 
   const layer = section(text, 'Stock layer', ['Total Tim']).split('\n').slice(1).map(s => s.trim()).filter(Boolean)[0];
   set('stk_layer', layer ?? null);
-  [['tim_del','Delivery'],['tim_prep','prepare'],['tim_sup','Supply'],['tim_lbl','label']].forEach(([id, k]) => {
-    const m = text.match(new RegExp('Tim\\s+' + k + '\\s*[:=]?\\s*([0-9.]+)', 'i')); set(id, m ? val(m[1]) : null);
+  [['tim_del','Delivery','team'],['tim_prep','prepare','operator'],['tim_sup','Supply','operator'],['tim_lbl','label','mp']].forEach(([id, k, unit]) => {
+    const m = text.match(new RegExp('Tim[ \\t]+' + k + '[ \\t]*[:=]([^\\n]*)', 'i'));
+    set(id, m ? m[1].trim().replace(new RegExp('^([\\d.]+)\\s*' + unit + '$', 'i'), '$1') : null);
   });
 
   // palet kosong dihitung ulang sesuai aktual: angka lama hanya jadi acuan
@@ -833,6 +840,115 @@ function decorate() {
 const hitung = update;
 update = function () { hitung(); decorate(); };
 decorate();
+</script>
+<script>
+/* ===== Simpan bersama di Firebase Realtime Database (lewat REST, tanpa library) ===== */
+(function () {
+  const DB = 'https://daily-report-pic-default-rtdb.asia-southeast1.firebasedatabase.app';
+  const KODEKEY = KEY + '_kode';
+  const url = new URL(location.href);
+  let kode = url.searchParams.get('kode') || '';
+  try { kode = kode || localStorage.getItem(KODEKEY) || ''; } catch (e) {}
+  const bar = $('share');
+  if (kode.length < 16) {
+    // belum punya link bersama: data hanya di HP ini sampai tombol ditekan
+    bar.textContent = '🔗 Buat link bersama';
+    bar.onclick = () => {
+      if (!confirm('Buat link bersama? Siapa pun yang punya link itu bisa melihat dan mengubah laporan.')) return;
+      const huruf = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+      url.searchParams.set('kode', 'wh5-' + [...crypto.getRandomValues(new Uint8Array(20))].map(n => huruf[n % huruf.length]).join(''));
+      location.href = url.href;
+    };
+    return;
+  }
+  try { localStorage.setItem(KODEKEY, kode); } catch (e) {}
+  if (url.searchParams.get('kode') !== kode) { url.searchParams.set('kode', kode); history.replaceState(null, '', url.href); }
+  bar.textContent = '🔗 Salin link bersama';
+  bar.onclick = () => {
+    const manual = () => prompt('Salin link ini:', url.href);
+    if (navigator.clipboard) navigator.clipboard.writeText(url.href).then(() => toast('Link tersalin'), manual);
+    else manual();
+  };
+
+  const ALAMAT = `${DB}/laporan/${encodeURIComponent(kode)}.json`;
+  const BASE = KEY + '_server_' + kode;
+  // kotak total (t_*) hasil hitungan, jadi tidak perlu dikirim
+  const data = () => Object.fromEntries(fields().filter(e => e.id && !e.id.startsWith('t_')).map(e => [e.id, e.value]));
+  const awal = data();
+  let base = null, srv = {}, siap = false, sibuk = false, timer, menerapkan = false, menunggu = new Set();
+  try { base = JSON.parse(localStorage.getItem(BASE)); } catch (e) {}
+  const status = t => { $('sync').hidden = false; $('sync').textContent = t; };
+  const berubah = () => base ? Object.fromEntries(Object.entries(data()).filter(([id, v]) => v !== (base[id] || ''))) : {};
+  // kotak yang sedang diketik tidak ditimpa
+  function dipakai() {
+    const a = document.activeElement, box = a && a.closest('.dst, .pal');
+    if (box && box.dataset.id) return [box.dataset.id, 'd_' + box.dataset.id];
+    if (box) return ['stk_' + box.dataset.k, 'prev_stk_' + box.dataset.k];
+    if (!a || !a.id) return [];
+    return [a.id.replace(/^t_(in|exp|rep)_/, 'b_$1_').replace(/^t_/, 'b_')];
+  }
+  function terapkan() {
+    if (!siap) return;
+    const kunci = dipakai(), lokal = data(), shiftDulu = $('my_shift').value;
+    let ada = false;
+    for (const [id, v] of Object.entries(srv)) {
+      if (!(id in lokal) || kunci.includes(id) || lokal[id] !== (base[id] || '')) continue;
+      if (lokal[id] !== v) { $(id).value = v; ada = true; }
+      base[id] = v;
+    }
+    try { localStorage.setItem(BASE, JSON.stringify(base)); } catch (e) {}
+    if (ada) { menerapkan = true; setView($('my_shift').value === shiftDulu ? view : +$('my_shift').value); update(); menerapkan = false; }
+  }
+  async function simpan() {
+    if (!siap || sibuk) return;
+    const kirim = berubah();
+    if (!Object.keys(kirim).length) return;
+    sibuk = true;
+    menunggu = new Set(Object.keys(kirim));
+    status('⏳ Menyimpan…');
+    try {
+      // PATCH hanya mengubah kolom yang dikirim, kolom milik orang lain tetap
+      const res = await fetch(ALAMAT, { method: 'PATCH', body: JSON.stringify(kirim) });
+      if (!res.ok) throw new Error(res.status);
+      Object.assign(base, kirim);
+      menunggu.forEach(id => srv[id] = kirim[id]);
+      sibuk = false;
+      terapkan();
+      status('✓ Tersimpan di server');
+      if (Object.keys(berubah()).length) jadwal();
+    } catch (e) {
+      sibuk = false;
+      status(e.message === '401' ? '⚠️ Ditolak server (cek Rules)' : '⚠️ Belum tersimpan (cek internet)');
+    }
+  }
+  const jadwal = () => { clearTimeout(timer); timer = setTimeout(simpan, 800); };
+
+  function terima(ev) {
+    const { path, data: d } = JSON.parse(ev.data);
+    const id = path.slice(1);
+    if (ev.type === 'put' && !id) srv = d || {};
+    else if (ev.type === 'put') srv[id] = d || '';
+    else Object.assign(srv, d);
+    (id ? [id] : Object.keys(d || {})).forEach(k => menunggu.delete(k));
+    if (!base) base = Object.keys(srv).length ? Object.assign({}, awal) : {};
+    siap = true;
+    terapkan();
+    status('✓ Tersambung');
+    jadwal();
+  }
+  const aliran = new EventSource(ALAMAT);
+  aliran.addEventListener('put', terima);
+  aliran.addEventListener('patch', terima);
+  aliran.onerror = () => status(aliran.readyState === 2 ? '⚠️ Tidak bisa terhubung (cek Rules)' : '⚠️ Terputus, menyambung lagi…');
+
+  const sebelumnya = update;
+  update = function () { sebelumnya(); if (!menerapkan) jadwal(); };
+  document.addEventListener('focusout', () => setTimeout(terapkan, 100));
+  $('btn_import').onclick = () => { if (confirm('Import akan mengganti data untuk SEMUA orang yang membuka link ini. Lanjutkan?')) importWA(); };
+  setInterval(simpan, 8000);
+  window.addEventListener('online', simpan);
+  status('⏳ Menghubungkan…');
+})();
 </script>
 </body>
 </html>
